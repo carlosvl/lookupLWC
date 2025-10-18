@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Record Lookup</masterLabel>
+    <description>A reusable lookup component for searching and selecting records from any Salesforce object</description>
+    <targets>
+        <target>lightning__AppPage</target>
+        <target>lightning__RecordPage</target>
+        <target>lightning__HomePage</target>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__AppPage,lightning__RecordPage,lightning__HomePage,lightningCommunity__Page,lightningCommunity__Default">
+            <property name="objectApiName" type="String" default="Account" label="Object API Name" 
+                description="The API name of the object to search (e.g., Account, Contact, CustomObject__c)" required="true"/>
+            <property name="fieldApiName" type="String" label="Field API Name" 
+                description="The API name of the lookup/master-detail field that stores the relationship" required="false"/>
+            <property name="label" type="String" default="Search" label="Label" 
+                description="The label to display above the lookup input" required="false"/>
+            <property name="placeholder" type="String" default="Search..." label="Placeholder" 
+                description="Placeholder text shown in the input field" required="false"/>
+            <property name="isRequired" type="Boolean" default="false" label="Required" 
+                description="Whether the field is required" required="false"/>
+            <property name="disabled" type="Boolean" default="false" label="Disabled" 
+                description="Whether the field is disabled" required="false"/>
+            <property name="maxResults" type="Integer" default="10" label="Max Results" 
+                description="Maximum number of search results to display" required="false"/>
+            <property name="minSearchLength" type="Integer" default="3" label="Minimum Search Length" 
+                description="Minimum number of characters required before searching" required="false"/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>
+

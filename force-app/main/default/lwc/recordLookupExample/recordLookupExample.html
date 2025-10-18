@@ -1,0 +1,74 @@
+<template>
+    <lightning-card title="Record Lookup Component Examples" icon-name="custom:custom63">
+        <div class="slds-p-around_medium">
+            
+            <!-- Example 1: Account Lookup -->
+            <div class="slds-m-bottom_large">
+                <h3 class="slds-text-heading_small slds-m-bottom_small">Example 1: Account Lookup</h3>
+                <c-record-lookup
+                    object-api-name="Account"
+                    field-api-name="AccountId"
+                    label="Select Account"
+                    placeholder="Search for an account..."
+                    is-required="true"
+                    onchange={handleAccountChange}>
+                </c-record-lookup>
+                <template if:true={selectedAccountId}>
+                    <div class="slds-text-color_success slds-m-top_small">
+                        Selected Account ID: {selectedAccountId}
+                    </div>
+                </template>
+            </div>
+
+            <!-- Example 2: Contact Lookup -->
+            <div class="slds-m-bottom_large">
+                <h3 class="slds-text-heading_small slds-m-bottom_small">Example 2: Contact Lookup</h3>
+                <c-record-lookup
+                    object-api-name="Contact"
+                    field-api-name="ContactId"
+                    label="Select Contact"
+                    placeholder="Search for a contact..."
+                    max-results="5"
+                    onchange={handleContactChange}>
+                </c-record-lookup>
+                <template if:true={selectedContactId}>
+                    <div class="slds-text-color_success slds-m-top_small">
+                        Selected Contact ID: {selectedContactId}
+                    </div>
+                </template>
+            </div>
+
+            <!-- Example 3: Opportunity Lookup -->
+            <div class="slds-m-bottom_large">
+                <h3 class="slds-text-heading_small slds-m-bottom_small">Example 3: Opportunity Lookup</h3>
+                <c-record-lookup
+                    object-api-name="Opportunity"
+                    field-api-name="OpportunityId"
+                    label="Select Opportunity"
+                    placeholder="Search for an opportunity..."
+                    min-search-length="2"
+                    onchange={handleOpportunityChange}>
+                </c-record-lookup>
+                <template if:true={selectedOpportunityId}>
+                    <div class="slds-text-color_success slds-m-top_small">
+                        Selected Opportunity ID: {selectedOpportunityId}
+                    </div>
+                </template>
+            </div>
+
+            <!-- Example 4: Disabled Lookup -->
+            <div class="slds-m-bottom_large">
+                <h3 class="slds-text-heading_small slds-m-bottom_small">Example 4: Disabled Lookup</h3>
+                <c-record-lookup
+                    object-api-name="Lead"
+                    field-api-name="LeadId"
+                    label="Select Lead (Disabled)"
+                    placeholder="This field is disabled"
+                    disabled="true">
+                </c-record-lookup>
+            </div>
+
+        </div>
+    </lightning-card>
+</template>
+

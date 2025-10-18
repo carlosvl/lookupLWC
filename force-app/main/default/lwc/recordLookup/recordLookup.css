@@ -1,0 +1,27 @@
+.slds-combobox__form-element {
+    position: relative;
+}
+
+.slds-listbox__option {
+    cursor: pointer;
+}
+
+.slds-listbox__option:hover {
+    background-color: #f3f3f3;
+}
+
+.slds-dropdown {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+/* Ensure icons are properly aligned */
+.slds-input__icon_right {
+    pointer-events: all;
+}
+
+.slds-button_icon {
+    background: transparent;
+    border: none;
+}
+
