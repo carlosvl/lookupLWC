@@ -60,6 +60,26 @@
                             
                             <!-- Results -->
                             <template if:false={isLoading}>
+                                <!-- Create New Option -->
+                                <template if:true={showCreateNew}>
+                                    <li role="presentation" class="slds-listbox__item">
+                                        <div
+                                            class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small create-new-option"
+                                            role="option"
+                                            onclick={handleCreateNew}
+                                        >
+                                            <span class="slds-media__figure">
+                                                <lightning-icon icon-name="utility:add" size="small" class="slds-icon-text-success"></lightning-icon>
+                                            </span>
+                                            <span class="slds-media__body">
+                                                <span class="slds-listbox__option-text slds-listbox__option-text_entity">
+                                                    <strong>{newButtonLabel}</strong>
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </li>
+                                </template>
+                                
                                 <template if:true={hasResults}>
                                     <template for:each={searchResults} for:item="result">
                                         <li key={result.id} role="presentation" class="slds-listbox__item">
@@ -113,5 +133,47 @@
             </div>
         </template>
     </div>
+    
+    <!-- Create New Record Modal -->
+    <template if:true={isCreateModalOpen}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="modal-heading-01" class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <!-- Modal Header -->
+                <header class="slds-modal__header">
+                    <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" title="Close" onclick={handleCloseModal}>
+                        <lightning-icon icon-name="utility:close" alternative-text="Close" size="small"></lightning-icon>
+                        <span class="slds-assistive-text">Close</span>
+                    </button>
+                    <h2 id="modal-heading-01" class="slds-modal__title slds-hyphenate">{createModalHeader}</h2>
+                </header>
+                
+                <!-- Modal Body -->
+                <div class="slds-modal__content slds-p-around_medium">
+                    <lightning-record-edit-form
+                        object-api-name={effectiveLookupObjectApiName}
+                        onsuccess={handleRecordCreated}
+                        onerror={handleRecordError}
+                    >
+                        <lightning-messages></lightning-messages>
+                        
+                        <!-- Dynamically render fields -->
+                        <template for:each={createFieldsList} for:item="fieldName">
+                            <lightning-input-field 
+                                key={fieldName}
+                                field-name={fieldName}
+                            ></lightning-input-field>
+                        </template>
+                        
+                        <!-- Modal Footer inside form -->
+                        <div class="slds-modal__footer">
+                            <button type="button" class="slds-button slds-button_neutral" onclick={handleCloseModal}>Cancel</button>
+                            <button type="submit" class="slds-button slds-button_brand">Save</button>
+                        </div>
+                    </lightning-record-edit-form>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
 </template>
 

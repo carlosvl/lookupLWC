@@ -25,3 +25,13 @@
     border: none;
 }
 
+/* Create New Option Styles */
+.create-new-option {
+    border-bottom: 1px solid #dddbda;
+    margin-bottom: 4px;
+}
+
+.create-new-option:hover {
+    background-color: #e8f4f8;
+}
+

@@ -19,6 +19,8 @@ export default class RecordLookup extends LightningElement {
     @api maxResults = 10; // Maximum number of results to display
     @api minSearchLength = MIN_SEARCH_LENGTH; // Minimum search characters
     @api recordId; // Current record ID (for record pages)
+    @api allowCreate = false; // Whether to allow creating new records
+    @api createFields = ''; // Comma-separated list of field API names for create form (e.g., 'Name,Phone,Industry')
     
     // Private properties
     @track searchInput = '';
@@ -27,6 +29,7 @@ export default class RecordLookup extends LightningElement {
     @track isLoading = false;
     @track isDropdownOpen = false;
     @track errorMessage = '';
+    @track isCreateModalOpen = false;
     
     delayTimeout;
     blurTimeout;
@@ -207,6 +210,37 @@ export default class RecordLookup extends LightningElement {
     }
     
     /**
+     * Computed property to check if create new is enabled
+     */
+    get showCreateNew() {
+        return this.allowCreate && this.createFieldsList.length > 0;
+    }
+    
+    /**
+     * Computed property to get the parsed create fields list
+     */
+    get createFieldsList() {
+        if (!this.createFields || this.createFields.trim() === '') {
+            return [];
+        }
+        return this.createFields.split(',').map(field => field.trim()).filter(field => field !== '');
+    }
+    
+    /**
+     * Computed property for the "New" button label
+     */
+    get newButtonLabel() {
+        return `New ${this.effectiveLookupObjectApiName}`;
+    }
+    
+    /**
+     * Computed property for the create modal header
+     */
+    get createModalHeader() {
+        return `Create New ${this.effectiveLookupObjectApiName}`;
+    }
+    
+    /**
      * Handle input change with debouncing
      */
     handleInput(event) {
@@ -341,6 +375,62 @@ export default class RecordLookup extends LightningElement {
         if (input) {
             input.focus();
         }
+    }
+    
+    /**
+     * Handle creating a new record
+     */
+    handleCreateNew() {
+        this.isCreateModalOpen = true;
+        this.isDropdownOpen = false;
+        
+        // Clear blur timeout to prevent dropdown from closing
+        if (this.blurTimeout) {
+            clearTimeout(this.blurTimeout);
+        }
+    }
+    
+    /**
+     * Handle closing the create modal
+     */
+    handleCloseModal() {
+        this.isCreateModalOpen = false;
+    }
+    
+    /**
+     * Handle successful record creation
+     */
+    handleRecordCreated(event) {
+        const recordId = event.detail.id;
+        
+        console.log('✅ Record created successfully:', recordId);
+        
+        // Close the modal
+        this.isCreateModalOpen = false;
+        
+        // Load and select the newly created record
+        this.loadRecordById(recordId);
+        this._recordId = recordId;
+        
+        // If we're on a record page with a field configured, update the record
+        if (this.recordId && this.fieldApiName) {
+            this.updateRecordField(recordId);
+        }
+        
+        // Dispatch change event
+        this.dispatchChangeEvent(recordId);
+        
+        // Show success toast
+        this.showToast('Success', `${this.effectiveLookupObjectApiName} created successfully`, 'success');
+    }
+    
+    /**
+     * Handle error during record creation
+     */
+    handleRecordError(event) {
+        console.error('❌ Error creating record:', event.detail);
+        const errorMessage = event.detail.message || 'Error creating record';
+        this.showToast('Error', errorMessage, 'error');
     }
     
     /**

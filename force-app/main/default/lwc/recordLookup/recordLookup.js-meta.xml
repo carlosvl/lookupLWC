@@ -31,6 +31,10 @@
                 description="Maximum number of search results to display" required="false"/>
             <property name="minSearchLength" type="Integer" default="3" label="Minimum Search Length" 
                 description="Minimum number of characters required before searching" required="false"/>
+            <property name="allowCreate" type="Boolean" default="false" label="Allow Create New" 
+                description="Whether to show a 'Create New' option in the dropdown" required="false"/>
+            <property name="createFields" type="String" label="Create Form Fields" 
+                description="Comma-separated list of field API names to show in the create form (e.g., Name,Phone,Industry)" required="false"/>
         </targetConfig>
     </targetConfigs>
 </LightningComponentBundle>
