@@ -35,6 +35,8 @@
                 description="Whether to show a 'Create New' option in the dropdown" required="false"/>
             <property name="createFields" type="String" label="Create Form Fields" 
                 description="Comma-separated list of field API names to show in the create form (e.g., Name,Phone,Industry)" required="false"/>
+            <property name="recordTypeId" type="String" label="Record Type ID" 
+                description="Record Type ID to use when creating new records (e.g., 012000000000000AAA)" required="false"/>
         </targetConfig>
     </targetConfigs>
 </LightningComponentBundle>

@@ -21,6 +21,7 @@ export default class RecordLookup extends LightningElement {
     @api recordId; // Current record ID (for record pages)
     @api allowCreate = false; // Whether to allow creating new records
     @api createFields = ''; // Comma-separated list of field API names for create form (e.g., 'Name,Phone,Industry')
+    @api recordTypeId; // Record Type ID to use when creating new records
     
     // Private properties
     @track searchInput = '';
@@ -401,35 +402,72 @@ export default class RecordLookup extends LightningElement {
      * Handle successful record creation
      */
     handleRecordCreated(event) {
-        const recordId = event.detail.id;
-        
-        console.log('✅ Record created successfully:', recordId);
-        
-        // Close the modal
-        this.isCreateModalOpen = false;
-        
-        // Load and select the newly created record
-        this.loadRecordById(recordId);
-        this._recordId = recordId;
-        
-        // If we're on a record page with a field configured, update the record
-        if (this.recordId && this.fieldApiName) {
-            this.updateRecordField(recordId);
+        try {
+            const recordId = event.detail.id;
+            
+            console.log('✅ Record created successfully:', {
+                recordId: recordId,
+                parentRecordId: this.recordId,
+                fieldApiName: this.fieldApiName,
+                event: event,
+                eventDetail: event.detail
+            });
+            
+            // Close the modal
+            this.isCreateModalOpen = false;
+            
+            // Load and select the newly created record
+            this._recordId = recordId;
+            this.loadRecordById(recordId);
+            
+            // Dispatch change event immediately (for standalone usage)
+            this.dispatchChangeEvent(recordId);
+            
+            // Show success toast
+            this.showToast('Success', `${this.effectiveLookupObjectApiName} created successfully`, 'success');
+            
+            // If we're on a record page with a field configured, update the record
+            // Do this AFTER showing success to avoid blocking the UI
+            if (this.recordId && this.fieldApiName) {
+                console.log('🔄 Attempting to update parent record field...');
+                this.updateRecordField(recordId);
+            } else {
+                console.log('ℹ️ Not on a record page or no field configured, skipping field update');
+            }
+        } catch (error) {
+            console.error('❌ Error in handleRecordCreated:', error);
+            this.showToast('Error', 'Error processing created record: ' + error.message, 'error');
         }
-        
-        // Dispatch change event
-        this.dispatchChangeEvent(recordId);
-        
-        // Show success toast
-        this.showToast('Success', `${this.effectiveLookupObjectApiName} created successfully`, 'success');
     }
     
     /**
      * Handle error during record creation
      */
     handleRecordError(event) {
-        console.error('❌ Error creating record:', event.detail);
-        const errorMessage = event.detail.message || 'Error creating record';
+        console.error('❌ Error creating record:', {
+            event: event,
+            eventDetail: event.detail,
+            message: event.detail?.message,
+            output: event.detail?.output,
+            fieldErrors: event.detail?.output?.fieldErrors,
+            pageErrors: event.detail?.output?.errors
+        });
+        
+        let errorMessage = 'Error creating record';
+        
+        // Try to extract a meaningful error message
+        if (event.detail?.output?.errors && event.detail.output.errors.length > 0) {
+            errorMessage = event.detail.output.errors[0].message;
+        } else if (event.detail?.output?.fieldErrors) {
+            const fieldNames = Object.keys(event.detail.output.fieldErrors);
+            if (fieldNames.length > 0) {
+                const firstFieldError = event.detail.output.fieldErrors[fieldNames[0]];
+                errorMessage = firstFieldError[0]?.message || errorMessage;
+            }
+        } else if (event.detail?.message) {
+            errorMessage = event.detail.message;
+        }
+        
         this.showToast('Error', errorMessage, 'error');
     }
     
@@ -486,23 +524,52 @@ export default class RecordLookup extends LightningElement {
      * Update the record field in Salesforce
      */
     updateRecordField(value) {
+        // Validate inputs
+        if (!this.recordId) {
+            console.warn('⚠️ Cannot update record: recordId is missing');
+            return;
+        }
+        
+        if (!this.fieldApiName) {
+            console.warn('⚠️ Cannot update record: fieldApiName is missing');
+            return;
+        }
+        
         const fields = {};
         fields['Id'] = this.recordId;
         fields[this.fieldApiName] = value;
         
         const recordInput = { fields };
         
-        console.log('💾 Updating record:', recordInput);
+        console.log('💾 Updating parent record:', {
+            recordInput: recordInput,
+            parentRecordId: this.recordId,
+            fieldApiName: this.fieldApiName,
+            newValue: value
+        });
         
         updateRecord(recordInput)
             .then(() => {
-                console.log('✅ Record updated successfully');
-                this.showToast('Success', 'Record updated successfully', 'success');
+                console.log('✅ Parent record field updated successfully');
+                // Don't show another success toast - we already showed one for creation
+                // this.showToast('Success', 'Record updated successfully', 'success');
             })
             .catch(error => {
-                console.error('❌ Error updating record:', error);
-                this.errorMessage = this.getErrorMessage(error);
-                this.showToast('Error', this.errorMessage, 'error');
+                console.error('❌ Error updating parent record field:', {
+                    error: error,
+                    errorBody: error.body,
+                    errorMessage: error.message,
+                    statusCode: error.statusCode,
+                    recordInput: recordInput
+                });
+                
+                const errorMessage = this.getErrorMessage(error);
+                this.errorMessage = errorMessage;
+                
+                // Show a warning toast instead of error since the record was created successfully
+                this.showToast('Warning', 
+                    `Record created but could not update field: ${errorMessage}`, 
+                    'warning');
             });
     }
     

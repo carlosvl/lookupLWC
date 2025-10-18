@@ -151,6 +151,7 @@
                 <div class="slds-modal__content slds-p-around_medium">
                     <lightning-record-edit-form
                         object-api-name={effectiveLookupObjectApiName}
+                        record-type-id={recordTypeId}
                         onsuccess={handleRecordCreated}
                         onerror={handleRecordError}
                     >
