@@ -313,6 +313,232 @@ private class RecordLookupControllerTest {
 
 ---
 
+### Challenge 5: Create New Record Functionality
+
+**Requirement**: Users needed the ability to create new records directly from the lookup component without leaving the page.
+
+**Implementation**:
+1. Added `allowCreate` property to enable/disable the feature
+2. Added `createFields` property for comma-separated field list
+3. Added `recordTypeId` property for record type specification
+4. Created modal using `lightning-record-edit-form` for native Salesforce UX
+5. Dynamically rendered fields based on configuration
+
+```javascript
+@api allowCreate = false;
+@api createFields = '';
+@api recordTypeId;
+
+get createFieldsList() {
+    if (!this.createFields || this.createFields.trim() === '') {
+        return [];
+    }
+    return this.createFields.split(',')
+        .map(field => field.trim())
+        .filter(field => field !== '');
+}
+```
+
+**Modal Implementation**:
+```html
+<lightning-record-edit-form
+    object-api-name={effectiveLookupObjectApiName}
+    record-type-id={recordTypeId}
+    onsuccess={handleRecordCreated}
+    onerror={handleRecordError}>
+    
+    <template for:each={createFieldsList} for:item="fieldName">
+        <lightning-input-field 
+            key={fieldName}
+            field-name={fieldName}>
+        </lightning-input-field>
+    </template>
+</lightning-record-edit-form>
+```
+
+**Features Added**:
+- ✅ "New [Object]" button at top of dropdown
+- ✅ Modal form with loading spinner
+- ✅ Automatic selection of newly created record
+- ✅ Automatic field update on parent record
+- ✅ Toast notifications for success/error
+- ✅ Record Type support
+
+### Challenge 6: Loading Indicator During Save
+
+**Problem**: Users had no visual feedback during record creation, which could take several seconds. This led to confusion about whether the form was processing.
+
+**Solution**:
+1. Added `isSavingNewRecord` state variable
+2. Hooked into form's `onsubmit` event
+3. Created spinner overlay in modal
+4. Disabled form fields and buttons during save
+5. Changed button text to "Saving..."
+
+```javascript
+handleFormSubmit() {
+    console.log('📝 Form submitted, starting save...');
+    this.isSavingNewRecord = true;
+}
+
+handleRecordCreated(event) {
+    this.isSavingNewRecord = false; // Reset state
+    // ... rest of logic
+}
+```
+
+**HTML with Spinner**:
+```html
+<template if:true={isSavingNewRecord}>
+    <div class="slds-spinner_container">
+        <div role="status" class="slds-spinner slds-spinner_medium">
+            <span class="slds-assistive-text">Creating record...</span>
+            <div class="slds-spinner__dot-a"></div>
+            <div class="slds-spinner__dot-b"></div>
+        </div>
+    </div>
+</template>
+```
+
+### Challenge 7: RecordId Visibility and Configuration
+
+**Problem**: The `recordId` property (needed for automatic field updates) was invisible in Lightning App Builder, making it difficult to diagnose why updates weren't working.
+
+**Solution**:
+1. Split `targetConfig` into separate configurations for Record Pages vs App/Home Pages
+2. Made `recordId` visible only on Record Pages where it's relevant
+3. Set default value to `{!recordId}` for automatic population
+4. Added comprehensive logging to show when auto-update is enabled/disabled
+
+```xml
+<targetConfig targets="lightning__RecordPage">
+    <property name="recordId" type="String" default="{!recordId}" 
+        label="Record ID" 
+        description="The ID of the current record. Auto-populated on Record Pages."/>
+</targetConfig>
+```
+
+**Enhanced Logging**:
+```javascript
+connectedCallback() {
+    // Log field update capability
+    if (this.recordId && this.fieldApiName && this.parentObjectApiName) {
+        console.log('✅ Field auto-update is ENABLED');
+    } else {
+        console.log('⚠️ Field auto-update is DISABLED - missing:', {
+            recordId: this.recordId ? '✓' : '✗ MISSING',
+            fieldApiName: this.fieldApiName ? '✓' : '✗ MISSING',
+            parentObjectApiName: this.parentObjectApiName ? '✓' : '✗ MISSING'
+        });
+    }
+}
+```
+
+### Challenge 8: Validation Error Messages
+
+**Problem**: When record updates failed due to validation rules, users only saw generic errors like "An error occurred while trying to update the record." This was confusing because:
+- They didn't know WHY it failed
+- They couldn't tell if the record was created (in create scenarios)
+- The actual Salesforce validation message was hidden
+
+**Example Error Structure**:
+```json
+{
+  "message": "An error occurred...",
+  "output": {
+    "fieldErrors": {
+      "AccountNameId": [{
+        "errorCode": "INVALID_TYPE_FOR_OPERATION",
+        "message": "Select a parent company account name or a company that is part of the parent company hierarchy."
+      }]
+    }
+  }
+}
+```
+
+**Solution**: Enhanced `getErrorMessage()` to extract field-specific validation errors:
+
+```javascript
+getErrorMessage(error) {
+    // Try to get field-specific error first (most detailed)
+    if (error.body?.output?.fieldErrors) {
+        const fieldNames = Object.keys(error.body.output.fieldErrors);
+        if (fieldNames.length > 0) {
+            const firstFieldError = error.body.output.fieldErrors[fieldNames[0]];
+            if (firstFieldError && firstFieldError[0]?.message) {
+                return firstFieldError[0].message;
+            }
+        }
+    }
+    
+    // Try page-level errors
+    if (error.body?.output?.errors && error.body.output.errors.length > 0) {
+        return error.body.output.errors[0].message;
+    }
+    
+    // Fall back to general message
+    if (error.body?.message) {
+        return error.body.message;
+    }
+    
+    return 'An unknown error occurred';
+}
+```
+
+**Result**:
+- **Before**: "An error occurred while trying to update the record."
+- **After**: "Select a parent company account name or a company that is part of the parent company hierarchy."
+
+**UX Improvement**:
+Changed error toast from "error" (red) to "warning" (yellow) for create scenarios:
+```javascript
+this.showToast('Warning', 
+    `Record created but could not update field: ${errorMessage}`, 
+    'warning');
+```
+
+This makes it clear that:
+1. ✅ The record WAS created successfully
+2. ⚠️ But the field update failed (with specific reason)
+3. 💡 User knows exactly what to fix
+
+### Challenge 9: Enhanced Error Logging for Debugging
+
+**Problem**: Generic error objects didn't provide enough information to diagnose issues in production.
+
+**Solution**: Added comprehensive error logging with JSON serialization:
+
+```javascript
+.catch(error => {
+    console.error('❌ Error updating parent record field - Full Error:', error);
+    console.error('❌ Error.body:', error.body);
+    console.error('❌ Error.body stringified:', JSON.stringify(error.body, null, 2));
+    console.error('❌ Error details:', {
+        error: error,
+        errorType: typeof error,
+        errorKeys: Object.keys(error),
+        errorBody: error.body,
+        errorBodyKeys: error.body ? Object.keys(error.body) : 'no body',
+        errorMessage: error.message,
+        errorBodyMessage: error.body?.message,
+        errorBodyOutput: error.body?.output,
+        errorBodyFieldErrors: error.body?.output?.fieldErrors,
+        errorBodyErrors: error.body?.output?.errors,
+        statusCode: error.statusCode,
+        status: error.status,
+        recordInput: recordInput
+    });
+});
+```
+
+This helped identify:
+- Exact field causing errors
+- Validation rule messages
+- Field-level security issues
+- Required field problems
+
+---
+
 ## Future Enhancements
 
 Potential improvements for future iterations:
@@ -323,7 +549,7 @@ Potential improvements for future iterations:
 4. **Custom Display**: Configure which fields to show in results
 5. **Icons**: Dynamic icons based on object type
 6. **Pagination**: Handle large result sets
-7. **Create New**: "New Record" button in dropdown
+7. **Field Sets**: Support Salesforce Field Sets instead of comma-separated lists
 8. **Relationship Fields**: Support for relationship field searches (e.g., Account.Owner.Name)
 
 ---
@@ -335,15 +561,38 @@ Building this reusable lookup component taught valuable lessons about:
 - The importance of thorough debugging
 - Balancing flexibility with simplicity
 - Writing maintainable, well-documented code
+- User experience design (loading states, error messages, inline creation)
+- Error handling and validation (extracting meaningful messages from complex error objects)
 
 The key to success was:
 1. **Understanding the problem** through careful debugging
-2. **Finding the root cause** (framework property override)
-3. **Implementing a clean solution** (new property name)
-4. **Maintaining compatibility** (keeping deprecated property)
-5. **Documenting everything** for future developers
+2. **Finding the root cause** (framework property override, validation rules)
+3. **Implementing a clean solution** (new property names, enhanced error handling)
+4. **Maintaining compatibility** (keeping deprecated properties)
+5. **Listening to user feedback** (adding create functionality, loading indicators)
+6. **Documenting everything** for future developers
 
-This component now serves as a production-ready, reusable solution for any Salesforce lookup use case.
+### Major Milestones
+
+**Phase 1 - Core Functionality**:
+- ✅ Basic lookup and search
+- ✅ Auto-save to database
+- ✅ Loading existing values
+- ✅ 100% test coverage
+
+**Phase 2 - Property Management**:
+- ✅ Resolved framework property override issue
+- ✅ Cleaned up deprecated properties
+- ✅ Made recordId visible and configurable
+
+**Phase 3 - Feature Expansion** (This Sprint):
+- ✅ **Create New** functionality with modal form
+- ✅ **Record Type** support for creation
+- ✅ **Loading indicators** for better UX
+- ✅ **Enhanced error messages** showing actual validation errors
+- ✅ **Comprehensive error logging** for debugging
+
+This component now serves as a production-ready, feature-rich solution for any Salesforce lookup use case, including inline record creation!
 
 ---
 
@@ -351,12 +600,13 @@ This component now serves as a production-ready, reusable solution for any Sales
 
 - [Lightning Web Components Dev Guide](https://developer.salesforce.com/docs/component-library/documentation/en/lwc)
 - [Lightning Data Service](https://developer.salesforce.com/docs/component-library/documentation/en/lwc/lwc.data_ui_api)
+- [Lightning Record Edit Form](https://developer.salesforce.com/docs/component-library/bundle/lightning-record-edit-form)
 - [SLDS Components](https://www.lightningdesignsystem.com/components/overview/)
 - [Apex Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/)
 
 ---
 
 **Last Updated**: October 18, 2025  
-**Component Version**: 1.0.0  
+**Component Version**: 2.0.0 (with Create New functionality)
 **Salesforce API Version**: 64.0
 
