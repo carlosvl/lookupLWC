@@ -1,5 +1,6 @@
 import { LightningElement, api, wire, track } from 'lwc';
-import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
+import { getRecord, getFieldValue, updateRecord } from 'lightning/uiRecordApi';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import searchRecords from '@salesforce/apex/RecordLookupController.searchRecords';
 import getRecordById from '@salesforce/apex/RecordLookupController.getRecordById';
 
@@ -8,9 +9,10 @@ const MIN_SEARCH_LENGTH = 3; // Minimum characters before searching
 
 export default class RecordLookup extends LightningElement {
     // Public properties for configuration
-    @api objectApiName = 'Account'; // The object to search in (related object)
-    @api parentObjectApiName = ''; // The object of the current record (e.g., 'Opportunity')
-    @api fieldApiName = ''; // The field that stores the relationship
+    @api lookupObjectApiName; // The object to search in (e.g., 'Account', 'Contact')
+    @api objectApiName; // DEPRECATED - kept for backward compatibility, gets overridden by Salesforce on Record Pages
+    @api parentObjectApiName; // The object of the current record (e.g., 'Opportunity')
+    @api fieldApiName; // The field that stores the relationship
     @api label = 'Search'; // Label for the input
     @api placeholder = 'Search...'; // Placeholder text
     @api isRequired = false; // Whether the field is required
@@ -33,10 +35,41 @@ export default class RecordLookup extends LightningElement {
     _initialLoadComplete = false;
     
     /**
+     * Lifecycle hook - called when component is inserted into DOM
+     */
+    connectedCallback() {
+        console.log('🔧 Component Connected - Property Values:', {
+            lookupObjectApiName: this.lookupObjectApiName,
+            objectApiName: this.objectApiName,
+            effectiveLookupObjectApiName: this.effectiveLookupObjectApiName,
+            parentObjectApiName: this.parentObjectApiName,
+            fieldApiName: this.fieldApiName,
+            label: this.label,
+            placeholder: this.placeholder,
+            recordId: this.recordId,
+            isRequired: this.isRequired,
+            disabled: this.disabled,
+            maxResults: this.maxResults,
+            minSearchLength: this.minSearchLength
+        });
+    }
+    
+    /**
      * Wire adapter to load record data when on a record page
      */
     @wire(getRecord, { recordId: '$recordId', fields: '$fieldsToLoad' })
     wiredRecord({ error, data }) {
+        console.log('🔍 Wire adapter fired:', {
+            hasData: !!data,
+            hasError: !!error,
+            recordId: this.recordId,
+            fieldApiName: this.fieldApiName,
+            parentObjectApiName: this.parentObjectApiName,
+            lookupObjectApiName: this.lookupObjectApiName,
+            fieldsToLoad: this.fieldsToLoad,
+            initialLoadComplete: this._initialLoadComplete
+        });
+        
         if (data && this.fieldApiName && !this._initialLoadComplete) {
             try {
                 // Build the field reference dynamically
@@ -44,20 +77,36 @@ export default class RecordLookup extends LightningElement {
                     ? `${this.parentObjectApiName}.${this.fieldApiName}`
                     : this.fieldApiName;
                 
+                console.log('🔍 Attempting to get field value:', {
+                    fieldReference,
+                    dataFields: data.fields ? Object.keys(data.fields) : 'no fields'
+                });
+                
                 const fieldValue = getFieldValue(data, fieldReference);
+                
+                console.log('🔍 Field value retrieved:', fieldValue);
                 
                 if (fieldValue && fieldValue !== this._recordId) {
                     // Load the related record if there's a value
+                    console.log('✅ Loading related record:', fieldValue);
                     this._recordId = fieldValue;
                     this.loadRecordById(fieldValue);
                     this._initialLoadComplete = true;
+                } else if (!fieldValue) {
+                    console.log('ℹ️ No field value found (empty or null)');
                 }
             } catch (e) {
                 // Field might not exist or error in parsing - this is ok for new records
-                console.debug('Field not loaded or empty:', e.message);
+                console.warn('⚠️ Error loading field:', e.message, e);
             }
         } else if (error) {
-            console.error('Error loading record:', error);
+            console.error('❌ Error loading record:', error);
+        } else if (!data) {
+            console.log('ℹ️ No data yet');
+        } else if (!this.fieldApiName) {
+            console.log('ℹ️ No fieldApiName configured');
+        } else if (this._initialLoadComplete) {
+            console.log('ℹ️ Initial load already complete');
         }
     }
     
@@ -88,6 +137,14 @@ export default class RecordLookup extends LightningElement {
     
     get value() {
         return this._recordId;
+    }
+    
+    /**
+     * Get the effective lookup object API name
+     * Prefers lookupObjectApiName, falls back to objectApiName for backward compatibility
+     */
+    get effectiveLookupObjectApiName() {
+        return this.lookupObjectApiName || this.objectApiName || 'Account';
     }
     
     /**
@@ -133,7 +190,7 @@ export default class RecordLookup extends LightningElement {
      * Message to display when no results found
      */
     get noResultsMessage() {
-        return `No ${this.objectApiName} records found`;
+        return `No ${this.effectiveLookupObjectApiName} records found`;
     }
     
     /**
@@ -150,7 +207,7 @@ export default class RecordLookup extends LightningElement {
             'User': 'standard:user',
             'Campaign': 'standard:campaign'
         };
-        return iconMap[this.objectApiName] || 'standard:record';
+        return iconMap[this.effectiveLookupObjectApiName] || 'standard:record';
     }
     
     /**
@@ -208,8 +265,8 @@ export default class RecordLookup extends LightningElement {
      * Perform the search
      */
     performSearch() {
-        if (!this.objectApiName) {
-            this.errorMessage = 'Object API Name is required';
+        if (!this.effectiveLookupObjectApiName) {
+            this.errorMessage = 'Lookup Object API Name is required';
             return;
         }
         
@@ -218,7 +275,7 @@ export default class RecordLookup extends LightningElement {
         
         searchRecords({
             searchTerm: this.searchInput,
-            objectApiName: this.objectApiName,
+            objectApiName: this.effectiveLookupObjectApiName,
             limitResults: this.maxResults
         })
             .then(result => {
@@ -254,6 +311,11 @@ export default class RecordLookup extends LightningElement {
                 clearTimeout(this.blurTimeout);
             }
             
+            // If we're on a record page with a field configured, update the record
+            if (this.recordId && this.fieldApiName) {
+                this.updateRecordField(selected.id);
+            }
+            
             // Dispatch change event
             this.dispatchChangeEvent(selected.id);
         }
@@ -270,6 +332,11 @@ export default class RecordLookup extends LightningElement {
         this.isDropdownOpen = false;
         this.errorMessage = '';
         
+        // If we're on a record page with a field configured, update the record
+        if (this.recordId && this.fieldApiName) {
+            this.updateRecordField(null);
+        }
+        
         // Dispatch change event with null value
         this.dispatchChangeEvent(null);
         
@@ -284,18 +351,33 @@ export default class RecordLookup extends LightningElement {
      * Load a record by its ID (used when setting value programmatically)
      */
     loadRecordById(recordId) {
+        console.log('📞 loadRecordById called:', {
+            recordId,
+            effectiveLookupObjectApiName: this.effectiveLookupObjectApiName
+        });
+        
         getRecordById({
             recordId: recordId,
-            objectApiName: this.objectApiName
+            objectApiName: this.effectiveLookupObjectApiName
         })
             .then(result => {
+                console.log('📦 getRecordById result:', result);
                 if (result) {
+                    console.log('✅ Setting selected record:', result);
                     this.selectedRecord = result;
                     this.searchInput = result.name;
+                } else {
+                    console.warn('⚠️ No result returned from getRecordById');
                 }
             })
             .catch(error => {
-                console.error('Error loading record:', error);
+                console.error('❌ Error loading record:', error);
+                console.error('❌ Error details:', {
+                    message: error.message,
+                    body: error.body,
+                    statusCode: error.statusCode,
+                    stack: error.stack
+                });
                 this.errorMessage = this.getErrorMessage(error);
             });
     }
@@ -308,10 +390,46 @@ export default class RecordLookup extends LightningElement {
             detail: {
                 value: recordId,
                 fieldApiName: this.fieldApiName,
-                objectApiName: this.objectApiName
+                lookupObjectApiName: this.effectiveLookupObjectApiName
             }
         });
         this.dispatchEvent(changeEvent);
+    }
+    
+    /**
+     * Update the record field in Salesforce
+     */
+    updateRecordField(value) {
+        const fields = {};
+        fields['Id'] = this.recordId;
+        fields[this.fieldApiName] = value;
+        
+        const recordInput = { fields };
+        
+        console.log('💾 Updating record:', recordInput);
+        
+        updateRecord(recordInput)
+            .then(() => {
+                console.log('✅ Record updated successfully');
+                this.showToast('Success', 'Record updated successfully', 'success');
+            })
+            .catch(error => {
+                console.error('❌ Error updating record:', error);
+                this.errorMessage = this.getErrorMessage(error);
+                this.showToast('Error', this.errorMessage, 'error');
+            });
+    }
+    
+    /**
+     * Show toast notification
+     */
+    showToast(title, message, variant) {
+        const event = new ShowToastEvent({
+            title: title,
+            message: message,
+            variant: variant
+        });
+        this.dispatchEvent(event);
     }
     
     /**

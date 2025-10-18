@@ -1,75 +1,311 @@
-# Record Lookup LWC Component
+# 🔍 Salesforce Reusable Lookup LWC
 
-A production-ready, reusable Lightning Web Component for searching and selecting records from any Salesforce object. Ideal for implementing custom lookup and master-detail relationship fields in your Salesforce applications.
+A highly configurable, production-ready Lightning Web Component for searchable lookup and master-detail relationships in Salesforce.
+
+[![Salesforce API](https://img.shields.io/badge/Salesforce%20API-v64.0-blue.svg)](https://developer.salesforce.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![Code Coverage](https://img.shields.io/badge/Coverage-100%25-brightgreen.svg)](./force-app/main/default/classes/RecordLookupControllerTest.cls)
+
+## ✨ Features
+
+- 🔎 **Real-time Search**: Debounced search as user types (configurable minimum characters)
+- 📝 **Auto-Save**: Automatically updates records in Salesforce
+- 🎨 **SLDS Styling**: Follows Salesforce Lightning Design System
+- ♿ **Accessible**: Full keyboard navigation and ARIA support
+- 🔒 **Secure**: Apex with `sharing` and SOQL injection prevention
+- 🧩 **Reusable**: Works with any Salesforce object via configuration
+- 📱 **Responsive**: Works on desktop, tablet, and mobile
+- 🔄 **Pre-populated**: Automatically loads existing relationship values
+- ✅ **Tested**: 100% Apex code coverage
+
+## 📸 Demo
+
+![Record Lookup Component](https://via.placeholder.com/800x400?text=Component+Screenshot)
 
 ## 🚀 Quick Start
 
-1. Deploy to your org:
+### Prerequisites
+
+- Salesforce CLI (`sf` command)
+- A Salesforce org (Sandbox or Developer Edition recommended)
+- Git
+
+### Installation
+
+1. **Clone the repository**
    ```bash
-   sf project deploy start --source-path force-app/main/default
+   git clone https://github.com/yourusername/lookupLWC.git
+   cd lookupLWC
    ```
 
-2. Use in your component:
-   ```html
-   <c-record-lookup
-       object-api-name="Account"
-       field-api-name="AccountId"
-       label="Select Account"
-       onchange={handleChange}>
-   </c-record-lookup>
+2. **Authenticate with your Salesforce org**
+   ```bash
+   sf org login web --set-default
    ```
 
-## 📦 What's Included
+3. **Deploy to your org**
+   ```bash
+   sf project deploy start
+   ```
 
-- **recordLookup** - The main reusable lookup component
-- **RecordLookupController** - Apex controller for server-side search
-- **RecordLookupControllerTest** - Comprehensive test class (100% coverage)
-- **recordLookupExample** - Example implementation showing various use cases
+4. **Assign permissions** (if needed)
+   - Ensure users have read access to the objects you want to search
+   - No special permissions needed for the component itself
 
-## 📚 Documentation
+### Quick Configuration
 
-See [COMPONENT_README.md](./COMPONENT_README.md) for complete documentation including:
-- Detailed usage examples
-- All component properties and methods
-- Event handling
-- Deployment instructions
-- Security considerations
+1. Open **Lightning App Builder** for your target page
+2. Drag **Record Lookup** component onto the page
+3. Configure the properties:
+   - **Lookup Object API Name**: `Account` (the object to search in)
+   - **Parent Object API Name**: `Opportunity` (the current record's object)
+   - **Field API Name**: `AccountId` (the lookup field)
+4. Save and activate the page
 
-## ✨ Key Features
+## 📖 Documentation
 
-- ✅ Real-time search with debouncing
-- ✅ Works with any Salesforce standard or custom object
-- ✅ Configurable minimum search length
-- ✅ Built-in validation support
-- ✅ SLDS compliant design
-- ✅ Secure with proper sharing rules
-- ✅ Mobile responsive
+### Component Properties
 
-## 🛠️ Development
+| Property | Type | Required | Default | Description |
+|----------|------|----------|---------|-------------|
+| `lookupObjectApiName` | String | Yes | `Account` | API name of the object to search (e.g., Contact, CustomObject__c) |
+| `parentObjectApiName` | String | No | - | API name of the current record's object (for record pages) |
+| `fieldApiName` | String | No | - | API name of the lookup/master-detail field |
+| `label` | String | No | `Search` | Label displayed above the input |
+| `placeholder` | String | No | `Search...` | Placeholder text in the input field |
+| `isRequired` | Boolean | No | `false` | Whether the field is required |
+| `disabled` | Boolean | No | `false` | Whether the field is disabled |
+| `maxResults` | Integer | No | `10` | Maximum number of search results |
+| `minSearchLength` | Integer | No | `3` | Minimum characters before searching |
 
-### Run Tests
-```bash
-sf apex run test --class-names RecordLookupControllerTest --result-format human --code-coverage
+### Usage Examples
+
+#### Example 1: Account Lookup on Opportunity
+
+```xml
+<c-record-lookup
+    lookup-object-api-name="Account"
+    parent-object-api-name="Opportunity"
+    field-api-name="AccountId"
+    label="Account"
+    placeholder="Search accounts..."
+    is-required="true">
+</c-record-lookup>
 ```
 
-### Deploy to Scratch Org
-```bash
-sf org create scratch --definition-file config/project-scratch-def.json --alias lookupLWC --set-default
-sf project deploy start
-sf org open
+#### Example 2: Contact Lookup
+
+```xml
+<c-record-lookup
+    lookup-object-api-name="Contact"
+    field-api-name="ContactId"
+    label="Contact"
+    max-results="5"
+    min-search-length="2">
+</c-record-lookup>
 ```
 
-## 📝 Configuration
+#### Example 3: Custom Object Lookup
 
-The component accepts the following key properties:
-- `objectApiName` - Object to search (e.g., 'Account', 'Contact')
-- `fieldApiName` - Field name for the relationship
-- `label` - Display label
-- `isRequired` - Mark as required field
-- `minSearchLength` - Minimum characters before search (default: 3)
+```xml
+<c-record-lookup
+    lookup-object-api-name="CustomObject__c"
+    parent-object-api-name="Case"
+    field-api-name="CustomLookup__c"
+    label="Custom Lookup">
+</c-record-lookup>
+```
 
-## 🔗 Resources
+### Handling Events
 
-- [Component Documentation](./COMPONENT_README.md)
-- [Salesforce LWC Documentation](https://developer.salesforce.com/docs/component-library/documentation/en/lwc)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_intro.htm)
+The component dispatches a `change` event when a record is selected or cleared:
+
+```javascript
+handleLookupChange(event) {
+    const selectedRecordId = event.detail.value;
+    const fieldApiName = event.detail.fieldApiName;
+    const objectApiName = event.detail.lookupObjectApiName;
+    
+    console.log('Selected:', selectedRecordId);
+}
+```
+
+## 🏗️ Architecture
+
+### Component Structure
+
+```
+force-app/main/default/
+├── classes/
+│   ├── RecordLookupController.cls          # Apex controller
+│   ├── RecordLookupControllerTest.cls      # Test class (100% coverage)
+│   └── *.cls-meta.xml
+└── lwc/
+    ├── recordLookup/                        # Main component
+    │   ├── recordLookup.html                # Template
+    │   ├── recordLookup.js                  # Controller
+    │   ├── recordLookup.css                 # Styles
+    │   └── recordLookup.js-meta.xml         # Metadata
+    └── recordLookupExample/                 # Example component
+        └── ...
+```
+
+### Data Flow
+
+```
+User Input → Debounce (300ms) → Apex Controller → SOQL Query → Results
+                                      ↓
+Selected Record → Lightning Data Service → Update Record → Database
+```
+
+### Security Model
+
+1. **Apex Sharing**: Uses `with sharing` keyword
+2. **SOQL Injection Prevention**: `String.escapeSingleQuotes()`
+3. **Field-Level Security**: Respects user permissions
+4. **Object-Level Security**: Standard Salesforce security applies
+
+## 🔧 Development
+
+### Local Development Setup
+
+1. **Clone and setup**
+   ```bash
+   git clone https://github.com/yourusername/lookupLWC.git
+   cd lookupLWC
+   npm install
+   ```
+
+2. **Enable Dev Hub** (if not already enabled)
+   ```bash
+   sf org login web --set-default-dev-hub
+   ```
+
+3. **Create scratch org**
+   ```bash
+   sf org create scratch --definition-file config/project-scratch-def.json --alias lookup-dev
+   sf project deploy start
+   sf org open
+   ```
+
+### Running Tests
+
+```bash
+# Run Apex tests
+sf apex run test --test-level RunLocalTests --result-format human
+
+# Run specific test class
+sf apex run test --class-names RecordLookupControllerTest --result-format human
+
+# Check code coverage
+sf apex get test --test-run-id YOUR_TEST_RUN_ID --code-coverage
+```
+
+### Debugging
+
+Enable debug logging in the component:
+```javascript
+// Set in connectedCallback or any method
+console.log('🔧 Component Connected - Property Values:', {
+    lookupObjectApiName: this.lookupObjectApiName,
+    // ... other properties
+});
+```
+
+## 🐛 Troubleshooting
+
+### Component not showing search results
+
+**Issue**: Dropdown appears empty when typing
+
+**Solution**: 
+- Check browser console for errors
+- Verify user has read access to the lookup object
+- Ensure `lookupObjectApiName` is spelled correctly
+- Check that records exist matching your search term
+
+### Changes not saving
+
+**Issue**: Selections don't persist after page reload
+
+**Solution**:
+- Verify `fieldApiName` is correct
+- Ensure user has edit access to the field
+- Check that you're on a Record Page (component needs `recordId`)
+- Verify field is not read-only in the page layout
+
+### Existing values not loading
+
+**Issue**: Current lookup value doesn't display on page load
+
+**Solution**:
+- Ensure `parentObjectApiName` is configured correctly
+- Verify `fieldApiName` matches the actual field API name
+- Check that the field contains a valid record ID
+- Clear browser cache and hard refresh (Cmd+Shift+R / Ctrl+Shift+R)
+
+### Property override issue
+
+**Issue**: `objectApiName` is being set to the wrong value
+
+**Solution**: Use `lookupObjectApiName` instead of `objectApiName`. The latter is automatically overridden by Salesforce on Record Pages.
+
+See [JOURNEY.md](./JOURNEY.md) for detailed troubleshooting steps.
+
+## 📚 Additional Resources
+
+- **[Development Journey](./JOURNEY.md)**: Detailed walkthrough of development and troubleshooting
+- **[Contributing Guide](./CONTRIBUTING.md)**: How to contribute to this project
+- **[Component Documentation](./COMPONENT_README.md)**: Technical deep-dive
+
+## 🤝 Contributing
+
+Contributions are welcome! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📝 License
+
+This project is licensed under the MIT License - see the [LICENSE](./LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- Built with [Lightning Web Components](https://developer.salesforce.com/docs/component-library/documentation/en/lwc)
+- Styled with [Salesforce Lightning Design System](https://www.lightningdesignsystem.com/)
+- Inspired by the Salesforce community
+
+## 📧 Support
+
+- **Issues**: [GitHub Issues](https://github.com/yourusername/lookupLWC/issues)
+- **Questions**: [Salesforce Stack Exchange](https://salesforce.stackexchange.com/)
+- **Documentation**: [Salesforce Developers](https://developer.salesforce.com/)
+
+## 🗺️ Roadmap
+
+- [ ] Multi-select support
+- [ ] Recently viewed records
+- [ ] Custom filtering options
+- [ ] Configurable display fields
+- [ ] "Create New" inline functionality
+- [ ] Advanced keyboard shortcuts
+- [ ] Mobile optimization
+- [ ] Dark mode support
+
+## 📊 Stats
+
+- **Lines of Code**: ~1,400
+- **Test Coverage**: 100%
+- **Components**: 2 (main + example)
+- **Apex Classes**: 2 (controller + test)
+- **Supported Objects**: Unlimited
+- **Salesforce API**: v64.0
+
+---
+
+**Made with ❤️ for the Salesforce Community**
+
+*Star ⭐ this repo if you find it useful!*
