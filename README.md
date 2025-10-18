@@ -52,6 +52,38 @@ A highly configurable, production-ready Lightning Web Component for searchable l
    - Ensure users have read access to the objects you want to search
    - No special permissions needed for the component itself
 
+### Alternative: Workbench Deployment (No CLI Required)
+
+If you prefer not to use Salesforce CLI, you can deploy using Workbench:
+
+1. **Download the deployment package**
+   - Download `lookupLWC-deploy.zip` from the [latest release](https://github.com/yourusername/lookupLWC/releases) or from the repository root
+
+2. **Login to Workbench**
+   - Go to [Workbench](https://workbench.developerforce.com/login.php)
+   - Select your environment (Production or Sandbox)
+   - Select API Version **64.0** or higher
+   - Login with your Salesforce credentials
+   - Accept the terms of service
+
+3. **Deploy the package**
+   - Navigate to **Migration** → **Deploy**
+   - Click **Choose File** and select `lookupLWC-deploy.zip`
+   - Check **Rollback On Error**
+   - Check **Run All Tests** (optional but recommended)
+   - Click **Next**
+   - Review the components to be deployed
+   - Click **Deploy**
+
+4. **Verify deployment**
+   - Wait for the deployment to complete
+   - Check that all components deployed successfully
+   - You should see:
+     - 2 Apex Classes
+     - 2 Lightning Component Bundles
+
+**Note**: Workbench is a free community tool and not an official Salesforce product. For more information, visit [Workbench on GitHub](https://github.com/forceworkbench/forceworkbench).
+
 ### Quick Configuration
 
 1. Open **Lightning App Builder** for your target page
