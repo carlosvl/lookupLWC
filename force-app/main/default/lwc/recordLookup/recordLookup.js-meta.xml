@@ -12,7 +12,35 @@
         <target>lightningCommunity__Default</target>
     </targets>
     <targetConfigs>
-        <targetConfig targets="lightning__AppPage,lightning__RecordPage,lightning__HomePage">
+        <targetConfig targets="lightning__RecordPage">
+            <property name="lookupObjectApiName" type="String" default="Account" label="Lookup Object API Name" 
+                description="The API name of the object to search in (e.g., Account, Contact, CustomObject__c)" required="true"/>
+            <property name="parentObjectApiName" type="String" label="Parent Object API Name" 
+                description="The API name of the current record's object (e.g., Opportunity). Required for record pages to load existing values." required="false"/>
+            <property name="recordId" type="String" default="{!recordId}" label="Record ID" 
+                description="The ID of the current record. Auto-populated on Record Pages." required="false"/>
+            <property name="fieldApiName" type="String" label="Field API Name" 
+                description="The API name of the lookup/master-detail field that stores the relationship (e.g., AccountId)" required="false"/>
+            <property name="label" type="String" default="Search" label="Label" 
+                description="The label to display above the lookup input" required="false"/>
+            <property name="placeholder" type="String" default="Search..." label="Placeholder" 
+                description="Placeholder text shown in the input field" required="false"/>
+            <property name="isRequired" type="Boolean" default="false" label="Required" 
+                description="Whether the field is required" required="false"/>
+            <property name="disabled" type="Boolean" default="false" label="Disabled" 
+                description="Whether the field is disabled" required="false"/>
+            <property name="maxResults" type="Integer" default="10" label="Max Results" 
+                description="Maximum number of search results to display" required="false"/>
+            <property name="minSearchLength" type="Integer" default="3" label="Minimum Search Length" 
+                description="Minimum number of characters required before searching" required="false"/>
+            <property name="allowCreate" type="Boolean" default="false" label="Allow Create New" 
+                description="Whether to show a 'Create New' option in the dropdown" required="false"/>
+            <property name="createFields" type="String" label="Create Form Fields" 
+                description="Comma-separated list of field API names to show in the create form (e.g., Name,Phone,Industry)" required="false"/>
+            <property name="recordTypeId" type="String" label="Record Type ID" 
+                description="Record Type ID to use when creating new records (e.g., 012000000000000AAA)" required="false"/>
+        </targetConfig>
+        <targetConfig targets="lightning__AppPage,lightning__HomePage">
             <property name="lookupObjectApiName" type="String" default="Account" label="Lookup Object API Name" 
                 description="The API name of the object to search in (e.g., Account, Contact, CustomObject__c)" required="true"/>
             <property name="parentObjectApiName" type="String" label="Parent Object API Name" 

@@ -46,14 +46,28 @@ export default class RecordLookup extends LightningElement {
             lookupObjectApiName: this.lookupObjectApiName,
             parentObjectApiName: this.parentObjectApiName,
             fieldApiName: this.fieldApiName,
+            recordId: this.recordId,
             label: this.label,
             placeholder: this.placeholder,
-            recordId: this.recordId,
             isRequired: this.isRequired,
             disabled: this.disabled,
             maxResults: this.maxResults,
-            minSearchLength: this.minSearchLength
+            minSearchLength: this.minSearchLength,
+            allowCreate: this.allowCreate,
+            createFields: this.createFields,
+            recordTypeId: this.recordTypeId
         });
+        
+        // Log field update capability
+        if (this.recordId && this.fieldApiName && this.parentObjectApiName) {
+            console.log('✅ Field auto-update is ENABLED (all required properties configured)');
+        } else {
+            console.log('⚠️ Field auto-update is DISABLED - missing:', {
+                recordId: this.recordId ? '✓' : '✗ MISSING',
+                fieldApiName: this.fieldApiName ? '✓' : '✗ MISSING',
+                parentObjectApiName: this.parentObjectApiName ? '✓' : '✗ MISSING'
+            });
+        }
     }
     
     /**
