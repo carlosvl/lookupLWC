@@ -589,11 +589,22 @@ export default class RecordLookup extends LightningElement {
                 // this.showToast('Success', 'Record updated successfully', 'success');
             })
             .catch(error => {
-                console.error('❌ Error updating parent record field:', {
+                console.error('❌ Error updating parent record field - Full Error:', error);
+                console.error('❌ Error.body:', error.body);
+                console.error('❌ Error.body stringified:', JSON.stringify(error.body, null, 2));
+                console.error('❌ Error details:', {
                     error: error,
+                    errorType: typeof error,
+                    errorKeys: Object.keys(error),
                     errorBody: error.body,
+                    errorBodyKeys: error.body ? Object.keys(error.body) : 'no body',
                     errorMessage: error.message,
+                    errorBodyMessage: error.body?.message,
+                    errorBodyOutput: error.body?.output,
+                    errorBodyFieldErrors: error.body?.output?.fieldErrors,
+                    errorBodyErrors: error.body?.output?.errors,
                     statusCode: error.statusCode,
+                    status: error.status,
                     recordInput: recordInput
                 });
                 
@@ -623,11 +634,31 @@ export default class RecordLookup extends LightningElement {
      * Get error message from error object
      */
     getErrorMessage(error) {
-        if (error.body && error.body.message) {
+        // Try to get field-specific error first (most detailed)
+        if (error.body?.output?.fieldErrors) {
+            const fieldNames = Object.keys(error.body.output.fieldErrors);
+            if (fieldNames.length > 0) {
+                const firstFieldError = error.body.output.fieldErrors[fieldNames[0]];
+                if (firstFieldError && firstFieldError[0]?.message) {
+                    return firstFieldError[0].message;
+                }
+            }
+        }
+        
+        // Try page-level errors
+        if (error.body?.output?.errors && error.body.output.errors.length > 0) {
+            return error.body.output.errors[0].message;
+        }
+        
+        // Fall back to general message
+        if (error.body?.message) {
             return error.body.message;
-        } else if (error.message) {
+        }
+        
+        if (error.message) {
             return error.message;
         }
+        
         return 'An unknown error occurred';
     }
     
