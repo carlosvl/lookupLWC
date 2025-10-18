@@ -148,10 +148,22 @@
                 </header>
                 
                 <!-- Modal Body -->
-                <div class="slds-modal__content slds-p-around_medium">
+                <div class="slds-modal__content slds-p-around_medium" style="position: relative;">
+                    <!-- Loading Spinner Overlay -->
+                    <template if:true={isSavingNewRecord}>
+                        <div class="slds-spinner_container" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; background: rgba(255,255,255,0.8);">
+                            <div role="status" class="slds-spinner slds-spinner_medium">
+                                <span class="slds-assistive-text">Creating record...</span>
+                                <div class="slds-spinner__dot-a"></div>
+                                <div class="slds-spinner__dot-b"></div>
+                            </div>
+                        </div>
+                    </template>
+                    
                     <lightning-record-edit-form
                         object-api-name={effectiveLookupObjectApiName}
                         record-type-id={recordTypeId}
+                        onsubmit={handleFormSubmit}
                         onsuccess={handleRecordCreated}
                         onerror={handleRecordError}
                     >
@@ -162,13 +174,17 @@
                             <lightning-input-field 
                                 key={fieldName}
                                 field-name={fieldName}
+                                disabled={isSavingNewRecord}
                             ></lightning-input-field>
                         </template>
                         
                         <!-- Modal Footer inside form -->
                         <div class="slds-modal__footer">
-                            <button type="button" class="slds-button slds-button_neutral" onclick={handleCloseModal}>Cancel</button>
-                            <button type="submit" class="slds-button slds-button_brand">Save</button>
+                            <button type="button" class="slds-button slds-button_neutral" onclick={handleCloseModal} disabled={isSavingNewRecord}>Cancel</button>
+                            <button type="submit" class="slds-button slds-button_brand" disabled={isSavingNewRecord}>
+                                <template if:false={isSavingNewRecord}>Save</template>
+                                <template if:true={isSavingNewRecord}>Saving...</template>
+                            </button>
                         </div>
                     </lightning-record-edit-form>
                 </div>

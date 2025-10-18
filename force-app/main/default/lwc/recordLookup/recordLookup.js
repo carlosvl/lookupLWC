@@ -31,6 +31,7 @@ export default class RecordLookup extends LightningElement {
     @track isDropdownOpen = false;
     @track errorMessage = '';
     @track isCreateModalOpen = false;
+    @track isSavingNewRecord = false;
     
     delayTimeout;
     blurTimeout;
@@ -384,6 +385,7 @@ export default class RecordLookup extends LightningElement {
     handleCreateNew() {
         this.isCreateModalOpen = true;
         this.isDropdownOpen = false;
+        this.isSavingNewRecord = false;
         
         // Clear blur timeout to prevent dropdown from closing
         if (this.blurTimeout) {
@@ -396,6 +398,15 @@ export default class RecordLookup extends LightningElement {
      */
     handleCloseModal() {
         this.isCreateModalOpen = false;
+        this.isSavingNewRecord = false;
+    }
+    
+    /**
+     * Handle form submit (show spinner)
+     */
+    handleFormSubmit() {
+        console.log('📝 Form submitted, starting save...');
+        this.isSavingNewRecord = true;
     }
     
     /**
@@ -413,7 +424,8 @@ export default class RecordLookup extends LightningElement {
                 eventDetail: event.detail
             });
             
-            // Close the modal
+            // Reset loading state and close modal
+            this.isSavingNewRecord = false;
             this.isCreateModalOpen = false;
             
             // Load and select the newly created record
@@ -428,14 +440,19 @@ export default class RecordLookup extends LightningElement {
             
             // If we're on a record page with a field configured, update the record
             // Do this AFTER showing success to avoid blocking the UI
-            if (this.recordId && this.fieldApiName) {
+            if (this.recordId && this.fieldApiName && this.parentObjectApiName) {
                 console.log('🔄 Attempting to update parent record field...');
                 this.updateRecordField(recordId);
             } else {
-                console.log('ℹ️ Not on a record page or no field configured, skipping field update');
+                console.log('ℹ️ Not on a record page or no field configured, skipping field update', {
+                    hasRecordId: !!this.recordId,
+                    hasFieldApiName: !!this.fieldApiName,
+                    hasParentObjectApiName: !!this.parentObjectApiName
+                });
             }
         } catch (error) {
             console.error('❌ Error in handleRecordCreated:', error);
+            this.isSavingNewRecord = false;
             this.showToast('Error', 'Error processing created record: ' + error.message, 'error');
         }
     }
@@ -452,6 +469,9 @@ export default class RecordLookup extends LightningElement {
             fieldErrors: event.detail?.output?.fieldErrors,
             pageErrors: event.detail?.output?.errors
         });
+        
+        // Reset loading state
+        this.isSavingNewRecord = false;
         
         let errorMessage = 'Error creating record';
         
