@@ -10,7 +10,6 @@ const MIN_SEARCH_LENGTH = 3; // Minimum characters before searching
 export default class RecordLookup extends LightningElement {
     // Public properties for configuration
     @api lookupObjectApiName; // The object to search in (e.g., 'Account', 'Contact')
-    @api objectApiName; // DEPRECATED - kept for backward compatibility, gets overridden by Salesforce on Record Pages
     @api parentObjectApiName; // The object of the current record (e.g., 'Opportunity')
     @api fieldApiName; // The field that stores the relationship
     @api label = 'Search'; // Label for the input
@@ -40,8 +39,6 @@ export default class RecordLookup extends LightningElement {
     connectedCallback() {
         console.log('🔧 Component Connected - Property Values:', {
             lookupObjectApiName: this.lookupObjectApiName,
-            objectApiName: this.objectApiName,
-            effectiveLookupObjectApiName: this.effectiveLookupObjectApiName,
             parentObjectApiName: this.parentObjectApiName,
             fieldApiName: this.fieldApiName,
             label: this.label,
@@ -141,10 +138,9 @@ export default class RecordLookup extends LightningElement {
     
     /**
      * Get the effective lookup object API name
-     * Prefers lookupObjectApiName, falls back to objectApiName for backward compatibility
      */
     get effectiveLookupObjectApiName() {
-        return this.lookupObjectApiName || this.objectApiName || 'Account';
+        return this.lookupObjectApiName || 'Account';
     }
     
     /**

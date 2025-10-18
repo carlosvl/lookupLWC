@@ -15,8 +15,6 @@
         <targetConfig targets="lightning__AppPage,lightning__RecordPage,lightning__HomePage">
             <property name="lookupObjectApiName" type="String" default="Account" label="Lookup Object API Name" 
                 description="The API name of the object to search in (e.g., Account, Contact, CustomObject__c)" required="true"/>
-            <property name="objectApiName" type="String" label="[DEPRECATED] Use Lookup Object API Name instead" 
-                description="DEPRECATED: This property is overridden by Salesforce on Record Pages. Use 'Lookup Object API Name' instead." required="false"/>
             <property name="parentObjectApiName" type="String" label="Parent Object API Name" 
                 description="The API name of the current record's object (e.g., Opportunity). Required for record pages to load existing values." required="false"/>
             <property name="fieldApiName" type="String" label="Field API Name" 
