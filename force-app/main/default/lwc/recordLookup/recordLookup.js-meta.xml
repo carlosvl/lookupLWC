@@ -13,10 +13,12 @@
     </targets>
     <targetConfigs>
         <targetConfig targets="lightning__AppPage,lightning__RecordPage,lightning__HomePage">
-            <property name="objectApiName" type="String" default="Account" label="Object API Name" 
-                description="The API name of the object to search (e.g., Account, Contact, CustomObject__c)" required="true"/>
+            <property name="objectApiName" type="String" default="Account" label="Related Object API Name" 
+                description="The API name of the related object to search (e.g., Account, Contact, CustomObject__c)" required="true"/>
+            <property name="parentObjectApiName" type="String" label="Parent Object API Name" 
+                description="The API name of the current record's object (e.g., Opportunity). Required for record pages to load existing values." required="false"/>
             <property name="fieldApiName" type="String" label="Field API Name" 
-                description="The API name of the lookup/master-detail field that stores the relationship" required="false"/>
+                description="The API name of the lookup/master-detail field that stores the relationship (e.g., AccountId)" required="false"/>
             <property name="label" type="String" default="Search" label="Label" 
                 description="The label to display above the lookup input" required="false"/>
             <property name="placeholder" type="String" default="Search..." label="Placeholder" 

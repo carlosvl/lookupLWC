@@ -1,4 +1,5 @@
 import { LightningElement, api, wire, track } from 'lwc';
+import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import searchRecords from '@salesforce/apex/RecordLookupController.searchRecords';
 import getRecordById from '@salesforce/apex/RecordLookupController.getRecordById';
 
@@ -7,7 +8,8 @@ const MIN_SEARCH_LENGTH = 3; // Minimum characters before searching
 
 export default class RecordLookup extends LightningElement {
     // Public properties for configuration
-    @api objectApiName = 'Account'; // The object to search in
+    @api objectApiName = 'Account'; // The object to search in (related object)
+    @api parentObjectApiName = ''; // The object of the current record (e.g., 'Opportunity')
     @api fieldApiName = ''; // The field that stores the relationship
     @api label = 'Search'; // Label for the input
     @api placeholder = 'Search...'; // Placeholder text
@@ -15,6 +17,7 @@ export default class RecordLookup extends LightningElement {
     @api disabled = false; // Whether the field is disabled
     @api maxResults = 10; // Maximum number of results to display
     @api minSearchLength = MIN_SEARCH_LENGTH; // Minimum search characters
+    @api recordId; // Current record ID (for record pages)
     
     // Private properties
     @track searchInput = '';
@@ -26,6 +29,47 @@ export default class RecordLookup extends LightningElement {
     
     delayTimeout;
     blurTimeout;
+    _recordId = null;
+    _initialLoadComplete = false;
+    
+    /**
+     * Wire adapter to load record data when on a record page
+     */
+    @wire(getRecord, { recordId: '$recordId', fields: '$fieldsToLoad' })
+    wiredRecord({ error, data }) {
+        if (data && this.fieldApiName && !this._initialLoadComplete) {
+            try {
+                // Build the field reference dynamically
+                const fieldReference = this.parentObjectApiName 
+                    ? `${this.parentObjectApiName}.${this.fieldApiName}`
+                    : this.fieldApiName;
+                
+                const fieldValue = getFieldValue(data, fieldReference);
+                
+                if (fieldValue && fieldValue !== this._recordId) {
+                    // Load the related record if there's a value
+                    this._recordId = fieldValue;
+                    this.loadRecordById(fieldValue);
+                    this._initialLoadComplete = true;
+                }
+            } catch (e) {
+                // Field might not exist or error in parsing - this is ok for new records
+                console.debug('Field not loaded or empty:', e.message);
+            }
+        } else if (error) {
+            console.error('Error loading record:', error);
+        }
+    }
+    
+    /**
+     * Computed property to build the fields array for wire adapter
+     */
+    get fieldsToLoad() {
+        if (this.recordId && this.fieldApiName && this.parentObjectApiName) {
+            return [`${this.parentObjectApiName}.${this.fieldApiName}`];
+        }
+        return [];
+    }
     
     /**
      * Public API to set the selected record by ID
@@ -45,8 +89,6 @@ export default class RecordLookup extends LightningElement {
     get value() {
         return this._recordId;
     }
-    
-    _recordId = null;
     
     /**
      * Computed property for dropdown CSS classes

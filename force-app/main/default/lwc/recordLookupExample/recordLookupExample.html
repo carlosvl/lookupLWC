@@ -5,6 +5,7 @@
             <!-- Example 1: Account Lookup -->
             <div class="slds-m-bottom_large">
                 <h3 class="slds-text-heading_small slds-m-bottom_small">Example 1: Account Lookup</h3>
+                <p class="slds-text-body_small slds-m-bottom_small">Basic lookup without record context</p>
                 <c-record-lookup
                     object-api-name="Account"
                     field-api-name="AccountId"
@@ -66,6 +67,26 @@
                     placeholder="This field is disabled"
                     disabled="true">
                 </c-record-lookup>
+            </div>
+
+            <!-- Information Section -->
+            <div class="slds-m-top_large">
+                <lightning-card title="Using on Record Pages" icon-name="utility:info">
+                    <div class="slds-p-around_medium">
+                        <p class="slds-text-body_regular slds-m-bottom_small">
+                            To use this component on a record page and automatically load existing values:
+                        </p>
+                        <ol class="slds-list_ordered slds-m-left_medium">
+                            <li><strong>Related Object API Name:</strong> The object you're looking up (e.g., "Account")</li>
+                            <li><strong>Parent Object API Name:</strong> The object of the current record (e.g., "Opportunity")</li>
+                            <li><strong>Field API Name:</strong> The relationship field name (e.g., "AccountId")</li>
+                        </ol>
+                        <p class="slds-text-body_small slds-m-top_small slds-text-color_weak">
+                            <strong>Example:</strong> On an Opportunity record page, to show the Account lookup:<br/>
+                            Related Object = "Account", Parent Object = "Opportunity", Field = "AccountId"
+                        </p>
+                    </div>
+                </lightning-card>
             </div>
 
         </div>
