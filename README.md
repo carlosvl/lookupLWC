@@ -6,6 +6,18 @@ A highly configurable, production-ready Lightning Web Component for searchable l
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Code Coverage](https://img.shields.io/badge/Coverage-100%25-brightgreen.svg)](./force-app/main/default/classes/RecordLookupControllerTest.cls)
 
+## 🚀 One-Click Deploy
+
+<a href="https://githubsfdeploy.herokuapp.com/app/githubdeploy/carlosvl/lookupLWC">
+  <img alt="Deploy to Salesforce" src="https://raw.githubusercontent.com/afawcett/githubsfdeploy/master/deploy.png">
+</a>
+
+**Deploy this component directly to your Salesforce org with one click!** No CLI setup required.
+
+> **Note**: This uses the [GitHub Salesforce Deploy Tool](https://githubsfdeploy.herokuapp.com/). You'll be prompted to log in to your Salesforce org and authorize the deployment.
+
+---
+
 ## ✨ Features
 
 - 🔎 **Real-time Search**: Debounced search as user types (configurable minimum characters)
@@ -37,7 +49,7 @@ A highly configurable, production-ready Lightning Web Component for searchable l
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/lookupLWC.git
+   git clone https://github.com/carlosvl/lookupLWC.git
    cd lookupLWC
    ```
 
